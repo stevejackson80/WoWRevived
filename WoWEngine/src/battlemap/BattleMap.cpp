@@ -1493,6 +1493,9 @@ namespace wow
     {
         out.clear();
         if (!setup.units || !setup.weapons) return;
+        // (the frames step once an update, not once a picture: a display shows more pictures than the game has updates)
+        const bool stepLook = lookTick != viewTicks;
+        lookTick = viewTicks;
         auto project = [&](int x, int y, int z, int& sx, int& sy) {
             sx = x - scrollX;
             sy = land.ProjectY(y, z) - scrollY;
@@ -1509,7 +1512,7 @@ namespace wow
                     if (const Sprite* sp = res.GetSprite(0xFF); sp && sp->FrameCount() > 0)
                     {
                         flash = g.flashFrame % sp->FrameCount();
-                        g.flashFrame = (g.flashFrame + 1) % sp->FrameCount();
+                        if (stepLook) g.flashFrame = (g.flashFrame + 1) % sp->FrameCount();
                     }
                 if (g.state != 2) continue;
                 auto gt = setup.units->find(g.type);
@@ -1528,7 +1531,7 @@ namespace wow
                 // 0x495180: the frames
                 int frames[4];
                 for (int i = 0; i < 4; i++) frames[i] = int(double(int64_t(gt->second.counterFrame) * 16 + i) + g.beamPhase);
-                g.beamPhase = float(g.beamPhase - -4.0f);
+                if (stepLook) g.beamPhase = float(g.beamPhase - -4.0f);
                 if (g.beamPhase == 16.0f) g.beamPhase = 0;
                 // the gun's own point (PoseChildren)
                 const int gx = g.x, gy = g.y, gz = g.z;
