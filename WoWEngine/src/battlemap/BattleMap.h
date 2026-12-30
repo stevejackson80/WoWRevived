@@ -1320,6 +1320,7 @@ namespace wow
         void FogRevealOwn();                            // each of the player's objects' vt+0x100 (0x4964B0 / 0x48C570)
         std::set<int> encountered;      // byte_51A19C by type: 0x47F630, 0x488C00
         int rightDownAt = -1;
+        mutable int lookTick = -1;      // the update the guns' beams and flashes last stepped on (BuildBeams)
         int viewTicks = 0;      // (update 283) updates, whether the battle moves or not
         // an item's row and place in it (0x432D70 / 0x432E90: the row whose first item has its command, +0x28)
         struct PopupItem { int command, icon, text; Rect rect; int param = 0; int row = 0, col = 0; };

@@ -1324,6 +1324,7 @@ namespace wow
             int intel = 0;               // +0x3C: hours of intel left on the other side's (not saved)
             mutable bool dimmed = false; // the other side's sprite set to 50% (0x42BA20: only ever set, until it's made again)
             mutable int iconPhase = 0;   // +0x94: the production icon's blink (0x42BC90)
+            mutable int iconTick = -1;   // the update it last stepped on (a picture may be drawn several times an update)
             mutable int iconSince = 0;   // +0x98: when its last pause began (dword_4D2558)
             bool shown = false;          // activated by the last layout (0x421630)
             int sector = 0;

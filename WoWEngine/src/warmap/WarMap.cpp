@@ -2354,7 +2354,11 @@ namespace wow
                     {
                         auto u = unitData.find(f->second.queue.entries.front().type);
                         frame = u == unitData.end() ? 0 : u->second.counterFrame;
-                        if (k.iconPhase == 8)
+                        // (a step an update, not a picture: a display shows more pictures than the game has updates)
+                        const bool step = k.iconTick != viewTicks;
+                        k.iconTick = viewTicks;
+                        if (!step) {}
+                        else if (k.iconPhase == 8)
                         {
                             float m = 1.0f;
                             if (k.sector >= 1 && k.sector <= warmap::Count())
