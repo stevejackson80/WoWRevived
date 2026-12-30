@@ -1437,10 +1437,12 @@ int main(int argc, char** argv)
         while (!done && !frontEnd.QuitRequested())
         {
             wow::Beat();
+            bool redraw = frontEnd.ShowingMovie();
             SDL_Event event;
             bool closed = false;
             while (SDL_PollEvent(&event))
             {
+                redraw = true;
                 int x = 0, y = 0;
                 switch (event.type)
                 {
@@ -1575,6 +1577,7 @@ int main(int argc, char** argv)
                     for (const wow::Playback::Message& m : playback.Pump(frontEnd.Frames())) act(m);
                     if (was && !playback.Playing()) { SDL_Log("Playback finished"); frontEnd.SetPlaybackState(playback.Recording(), false); }
                     frontEnd.Update();
+                    redraw = true;
                 }
                 lag -= TickNs;
             }
@@ -1583,6 +1586,7 @@ int main(int argc, char** argv)
             if (resized)
             {
                 resized = false;
+                redraw = true;
                 float wx = 0, wy = 0;
                 SDL_GetMouseState(&wx, &wy);
                 int mx = 0, my = 0;
@@ -1590,15 +1594,17 @@ int main(int argc, char** argv)
                 frontEnd.Draw(canvas);
                 if (!playback.Playing() && SDL_GetMouseFocus() == video.Window() && video.ToGame(wx, wy, mx, my)) frontEnd.OnMouseMove(mx, my);
             }
+            // the picture only changes as the game is updated (30 a second) or something is pressed or moved: between
+            // those the last one is shown again rather than drawn again, which a 144 Hz display asked for 144 times
             const bool systemPointer = pointerTaken && frontEnd.SystemPointerWanted() && !playback.Playing();
             frontEnd.SetSystemPointer(systemPointer);
-            frontEnd.Draw(canvas);
+            if (redraw) frontEnd.Draw(canvas);
             if (cursorSetting)
             {
-                if (systemPointer) pointerTaken = pointers.Show(frontEnd.PointerNow(), video.Scale());
+                if (systemPointer) { if (redraw) pointerTaken = pointers.Show(frontEnd.PointerNow(), video.Scale()); }
                 else SDL_HideCursor();
             }
-            video.Present();
+            if (redraw) video.Present(); else video.PresentAgain();
         }
     }
     catch (const std::exception& ex)

@@ -40,6 +40,8 @@ namespace wow
         bool ToGameNearest(float windowX, float windowY, int& x, int& y) const;
         // The mouse kept on the picture itself, not only in the window (the bars beside it are the window's too)
         void KeepMouse(bool on);
+        // The picture last sent shown again, nothing in it having changed
+        void PresentAgain();
         // Window pixels to one of the picture's
         float Scale() const;
 

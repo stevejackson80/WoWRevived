@@ -196,6 +196,7 @@ namespace wow
         void CaretFromX(Button& b, int x);           // 0x4313F0
         bool EditKey(Button& b, int key);            // 0x431730
         bool swallowV = false;                       // (round 624) the "v" an Alt+V may also type, not taken
+        mutable uint64_t caretSlot = 0;
         mutable int caretAnimation = 0;              // the caret sprite's frame, in 256ths (0x40EF20 with 0x33)
         int NextUsable(int from, int step) const;
         int HitTest(int x, int y) const;
