@@ -3396,7 +3396,8 @@ namespace wow
     void BattleMap::EdgeScroll()
     {
         if (mouseX < 0 || !popup.empty()) return;
-        const int margin = Screen::windowed ? 32 : Screen::scrollBorder, W = viewW, H = viewH;    // 0x484E2C (update 304: the setting)
+        // (the border in the picture's pixels, whatever the zoom, as the war map's)
+        const int margin = std::max(1, (Screen::windowed ? 32 : Screen::scrollBorder) * viewW / picW), W = viewW, H = viewH;    // 0x484E2C (update 304: the setting)
         if (mouseX > margin && mouseX < W - margin && mouseY > margin && mouseY < H - margin) return;
         // (round 628, a player's notes) [Screen] "Scroll Speed" (dword_4BA058), as the war map: 0x484DF0 serves both
         // views; the battle map had the default's 40 written in, so the Options slider didn't reach it

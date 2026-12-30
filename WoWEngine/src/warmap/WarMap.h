@@ -747,8 +747,11 @@ namespace wow
         // MODERN (the HUD scale): the space the panels are laid out in; the view's size unless the scale is set.
         // The mouse is kept in the panels' space; MapX / MapY turn it into the view's pixels for what is on the map.
         int hudW = 640, hudH = 480;
-        int HudX(int px) const { return px < 0 ? px : int(int64_t(px) * hudW / viewW); }
-        int HudY(int py) const { return py < 0 ? py : int(int64_t(py) * hudH / viewH); }
+        int HudX(int px) const { return px < 0 ? px : int(int64_t(px) * hudW / pictureW); }
+        int HudY(int py) const { return py < 0 ? py : int(int64_t(py) * hudH / pictureH); }
+        // a point of the map's view (its own pixels, not the picture's when it's zoomed) in the panels' space
+        int ViewToHudX(int vx) const { return int(int64_t(vx) * hudW / viewW); }
+        int ViewToHudY(int vy) const { return int(int64_t(vy) * hudH / viewH); }
         int MapX(int hx) const { return hx < 0 ? hx : int(int64_t(hx) * viewW / hudW); }
         int MapY(int hy) const { return hy < 0 ? hy : int(int64_t(hy) * viewH / hudH); }
         void DrawMap(Canvas& canvas) const;

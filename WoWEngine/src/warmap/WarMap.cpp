@@ -3977,8 +3977,8 @@ namespace wow
             if (auto t = unitData.find(c.type); t != unitData.end() && t->second.infoPage)
             {
                 popupInfoText = t->second.infoPage;
-                popupInfoX = HudX(c.x + 16 - cameraX);   // the object's point, the middle of its counter
-                popupInfoY = HudY(c.y + 16 - cameraY);
+                popupInfoX = ViewToHudX(c.x + 16 - cameraX);   // the object's point, the middle of its counter
+                popupInfoY = ViewToHudY(c.y + 16 - cameraY);
                 add(0x808C, 0, 0x2A, 0x478);
             }
         }
