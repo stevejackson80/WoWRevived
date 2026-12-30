@@ -221,6 +221,7 @@ namespace wow::settingstable
         { "WoW Engine", "Windowed", "0", "Play in a window (Alt + Enter switches)." },
         { "WoW Engine", "Stretch", "0", "Stretch the picture to fill the screen instead of keeping its shape." },
         { "WoW Engine", "System Cursor", "0", "Use the system's mouse pointer instead of the game's." },
+        { "WoW Engine", "Hardware Cursor", "1", "The game's cursor carried by the system's pointer, so it moves with the mouse itself however long a picture takes\nto draw. 0: drawn into the picture, as before." },
         { "WoW Engine", "Window Size", "1280,720", "The window's size, kept as it's resized (width,height). Left out: the screen size, as far as the desktop allows." },
         { "WoW Engine", "Language", "English", "The install's language (WoWLauncher sets it from the discs)." },
         { "WoW Engine", "Music plays on past the menus", "1", "1 (the default): closing the war map's or battle map's menu leaves the track playing, whatever\n[Modern] \"Music holds as the original\" says. 0: the menu's close runs the map's music step, as the original's does." },

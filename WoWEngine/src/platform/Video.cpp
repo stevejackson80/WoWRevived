@@ -84,6 +84,14 @@ namespace wow
         return true;
     }
 
+    float Video::Scale() const
+    {
+        float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        if (height <= 0 || !SDL_RenderCoordinatesToWindow(renderer, 0, 0, &x0, &y0) ||
+            !SDL_RenderCoordinatesToWindow(renderer, float(width), float(height), &x1, &y1)) return 1.0f;
+        return std::max(0.1f, (y1 - y0) / float(height));
+    }
+
     // Asked for each time round: the rectangle follows the picture's size and the window's
     void Video::KeepMouse(bool on)
     {

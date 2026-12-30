@@ -31,6 +31,7 @@
 #include "frontend/SidesPreview.h"
 #include "frontend/Resources.h"
 #include "frontend/Settings.h"
+#include "platform/PointerImages.h"
 #include "platform/Video.h"
 
 // IniStore.h is shared with the patch DLLs (WoWPatches/Common), so the engine reads the same WoWRevived.ini.
@@ -1061,6 +1062,8 @@ int main(int argc, char** argv)
         // movies until their views take the size too); it changes with the screen and with the setting, at once
         bool windowSetting = frontEnd.WindowedSetting(), cursorSetting = frontEnd.GameCursor();
         std::string sizeSetting = ini.GetString("Screen", "Size", "");
+        wow::PointerImages pointers(resources);
+        bool pointerTaken = true;       // the system takes the game's cursors (else they're drawn into the picture)
         bool resized = false;           // the picture's size changed: where the mouse is on it has to be asked again
         auto fitPicture = [&]() {
             // a new resolution from Game Options: the window takes its size at once, as it would at the next start (the
@@ -1092,7 +1095,7 @@ int main(int argc, char** argv)
             if (frontEnd.GameCursor() != cursorSetting)
             {
                 cursorSetting = frontEnd.GameCursor();
-                if (cursorSetting) SDL_HideCursor(); else SDL_ShowCursor();
+                if (cursorSetting) SDL_HideCursor(); else { pointers.Reset(); SDL_ShowCursor(); }
             }
             int w = GameWidth, h = GameHeight;
             frontEnd.ViewSize(w, h);
@@ -1587,7 +1590,14 @@ int main(int argc, char** argv)
                 frontEnd.Draw(canvas);
                 if (!playback.Playing() && SDL_GetMouseFocus() == video.Window() && video.ToGame(wx, wy, mx, my)) frontEnd.OnMouseMove(mx, my);
             }
+            const bool systemPointer = pointerTaken && frontEnd.SystemPointerWanted() && !playback.Playing();
+            frontEnd.SetSystemPointer(systemPointer);
             frontEnd.Draw(canvas);
+            if (cursorSetting)
+            {
+                if (systemPointer) pointerTaken = pointers.Show(frontEnd.PointerNow(), video.Scale());
+                else SDL_HideCursor();
+            }
             video.Present();
         }
     }

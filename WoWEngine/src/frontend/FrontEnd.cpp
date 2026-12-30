@@ -5652,6 +5652,7 @@ namespace wow
 
     void FrontEnd::DrawCursor(Canvas& canvas, int mouseX, int mouseY) const
     {
+        pointer.shown = false;
         // The cursor table (0x4B9200, read by 0x40CD30): GType and an offset from the mouse position for each
         // cursor the controls can ask for. The sprite's own OBJ.ojd hotspot applies as well.
         struct CursorDef { int gtype, dx, dy; };
@@ -5666,7 +5667,10 @@ namespace wow
         if (index < 0 || index >= int(std::size(Cursors))) index = 0;
         const CursorDef& c = Cursors[index];
         if (c.gtype != cursorGtype) { cursorGtype = c.gtype; cursorFrame = 0; }     // a new cursor starts at its first frame (0x40CD30)
-        canvas.DrawSprite(c.gtype, cursorFrame >> 8, mouseX + c.dx, mouseY + c.dy);
+        // the system's pointer carries the game's picture where main.cpp asks for it: it moves with the mouse itself,
+        // not with the next picture drawn
+        pointer = { true, c.gtype, cursorFrame >> 8, c.dx, c.dy };
+        if (!systemPointer) canvas.DrawSprite(c.gtype, cursorFrame >> 8, mouseX + c.dx, mouseY + c.dy);
     }
 
     // The typed cheats (0x401000, every letter, not in a network game): with none under way (dword_4D1130 0) a

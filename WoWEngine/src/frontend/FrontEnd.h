@@ -112,6 +112,11 @@ namespace wow
         void OnMouseLeave() { mouseInside = false; }
         // Draw the game's own mouse cursor (on by default; [WoW Engine] "System Cursor" = 1 uses the system's)
         bool GameCursor() const { return !ini.GetBool("WoW Engine", "System Cursor", false); }
+        // The cursor as last drawn, for the system's pointer to carry ([WoW Engine] "Hardware Cursor", on by default)
+        struct Pointer { bool shown = false; int gtype = 0, frame = 0, dx = 0, dy = 0; };
+        const Pointer& PointerNow() const { return pointer; }
+        void SetSystemPointer(bool on) { systemPointer = on; }
+        bool SystemPointerWanted() const { return GameCursor() && ini.GetBool("WoW Engine", "Hardware Cursor", true) && (DrawSettings().colourVision.empty() || DrawSettings().colourVision == "Normal"); }
         // [WoW Engine] "Windowed" and "Stretch", which the Modern Options menu can change while playing
         bool WindowedSetting() const { return ini.GetBool("WoW Engine", "Windowed", false); }
         bool StretchSetting() const { return ini.GetBool("WoW Engine", "Stretch", false); }
@@ -792,6 +797,8 @@ namespace wow
         void DrawCursor(Canvas& canvas, int mouseX, int mouseY) const;   // (round 616: the screen's point to draw at)
         int mouseX = -1, mouseY = -1; // where the mouse is, from the showing screen's 0, 0 (it can be off its edges)
         bool mouseInside = false;     // false: outside the picture
+        mutable Pointer pointer;
+        bool systemPointer = false;
         int sizedW = 0, sizedH = 0;   // the view size the resources were last told
         void Origin(int& x, int& y) const;   // the showing screen's 0, 0 in the picture
         mutable int pictureW = 640, pictureH = 480;   // the picture's size, as last drawn
