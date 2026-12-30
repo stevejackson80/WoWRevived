@@ -226,6 +226,10 @@ namespace wow
     // makes them.
     void BattleMap::AddGroup(const BattleGroup& g)
     {
+        // Two numbers: the war map object's place in setup.groups (ref) and the battle group's in the group lists. They
+        // part once units selected together are made a group (AddGroup(bool) grows the group lists only): the next
+        // construction then took that group's number, was one group with those units, and cancelled, killed them all.
+        const int group = int(groupTargets.size());
         AddGroupSlots(g);
         const int gi = int(setup.groups.size()) - 1;
         for (size_t slot = 0; slot < g.places.size(); slot++)
@@ -239,13 +243,13 @@ namespace wow
             u.heading = 0;
             u.players = g.Players();
             u.side = g.Side();      // (round 552)
-            u.group = gi;
+            u.group = group;
             u.ref = gi;
             u.id = nextId++;
             units.push_back(u);
             StartUnit(units.size() - 1);
         }
-        RecomputeGroup(gi);
+        RecomputeGroup(group);
         RekeyViews();
     }
 
@@ -277,7 +281,7 @@ namespace wow
         if (ref < 0) return;
         for (size_t i = 0; i < units.size();)
         {
-            const int g = units[i].group;
+            const int g = units[i].ref;      // (the war map object it's of, never the group it's selected with)
             if (g >= 0 && size_t(g) < setup.groups.size() && setup.groups[size_t(g)].ref == ref) Die(i);
             else i++;
         }

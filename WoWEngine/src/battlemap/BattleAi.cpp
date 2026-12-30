@@ -26,7 +26,9 @@ namespace wow
         // the first unit (in the units' order) of a group, or none
         template <class Units> auto FirstUnitOf(Units& units, int group) -> decltype(&units[0])
         {
-            for (auto& u : units) if (u.group == group) return &u;
+            // (named by its place in setup.groups: a construction placed after units were made a group has another
+            // number in the group lists, BattleMap::AddGroup; vehicles put in a group on the map aren't found, as before)
+            for (auto& u : units) if (u.ref == group && (u.group == group || !u.vehicle)) return &u;
             return nullptr;
         }
     }
@@ -65,7 +67,7 @@ namespace wow
     int BattleMap::AiValue(int group) const
     {
         int n = 0, own = group;
-        for (const Unit& u : units) if (u.group == group) { n++; if (u.ref >= 0) own = u.ref; }
+        for (const Unit& u : units) if (u.group == group || (u.ref == group && !u.vehicle)) { n++; if (u.ref >= 0) own = u.ref; }
         // (round 359: a group made on the battle map has no war map group of its own; its members' is used)
         if (group >= 0 && size_t(group) < setup.groups.size()) own = group;
         return own >= 0 && size_t(own) < setup.groups.size() ? n * setup.groups[size_t(own)].aiWeight : 0;
