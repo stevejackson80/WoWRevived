@@ -3857,7 +3857,11 @@ namespace wow
     // what shows: every off sets the speed to 0.
     void WarMap::SetTimeRunning(bool on)
     {
-        if (on == requestedTime) return;
+        // The clock goes by the speed alone, and the slider sets that as it's dragged, time being turned on only once
+        // it's let go: a box coming up in between (or anything else that lets go of the slider) found time "off"
+        // already and left the clock running, and so did every event after it, until time was next turned on.
+        const bool strayClock = !on && !match && (requestedSpeed != 0 || speed != 0);
+        if (on == requestedTime && !strayClock) return;
         requestedTime = on;
         Issue({ game::MapTime, 0, {}, { on ? 1 : 0 } });
     }
@@ -3869,7 +3873,11 @@ namespace wow
     void WarMap::ApplyTime(int player, bool on)
     {
         player = player == 1 ? 1 : 0;
-        if (timeOn[player] == on) return;
+        if (timeOn[player] == on)
+        {
+            if (!on && !match) { speed = 0; requestedSpeed = 0; requestedTime = false; }     // (SetTimeRunning)
+            return;
+        }
         timeOn[player] = on;
         if (!lockstep) timeOn[1 - player] = on;
         timeVotes = int(timeOn[0]) + int(timeOn[1]);
