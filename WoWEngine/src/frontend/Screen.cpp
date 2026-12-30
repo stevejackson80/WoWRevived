@@ -6,6 +6,7 @@
 #include <SDL3/SDL_keycode.h>
 
 #include <SDL3/SDL_log.h>
+#include <SDL3/SDL_timer.h>
 #include <algorithm>
 #include <cstdlib>
 #include <set>
@@ -113,7 +114,8 @@ namespace wow
             const Font* font = res.GetFont(b.font);
             int frames = 0;
             while (frames < 64 && res.GetFrame(0x52, frames)) frames++;
-            caretAnimation += 0x33;
+            // (as often as the game draws, 30 a second, however many pictures there are)
+            if (const uint64_t slot = SDL_GetTicks() / 33; slot != caretSlot) { caretSlot = slot; caretAnimation += 0x33; }
             if (frames > 0 && caretAnimation >= frames * 256) caretAnimation -= frames * 256;
             int x = TextLeft(b) + (font ? font->Measure(std::string_view(shown).substr(0, size_t(std::clamp(b.caret, 0, int(shown.size()))))) : 0);
             int y = b.rect.y + (b.rect.h - (font ? font->Height() : 0)) / 2;
