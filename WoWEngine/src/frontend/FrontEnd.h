@@ -789,6 +789,7 @@ namespace wow
         std::map<int, ObjOjd::ResearchPageInfo> researchPages; // OBJ.ojd records 63 / 64
 
         bool AnySaveGame() const;
+        bool OverMap() const;       // a map is on the picture (the only time an ultrawide size is used)
         void DrawCursor(Canvas& canvas, int mouseX, int mouseY) const;   // (round 616: the screen's point to draw at)
         int mouseX = -1, mouseY = -1; // where the mouse is, from the showing screen's 0, 0 (it can be off its edges)
         bool mouseInside = false;     // false: outside the picture

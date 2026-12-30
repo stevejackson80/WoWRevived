@@ -2114,7 +2114,10 @@ namespace wow
         // *Provisional*: the border is the full-screen one (4); in a window the game uses 32
         // (round 631: the border in the picture's pixels, whatever the zoom)
         const int px = mouseX < 0 ? mouseX : int(int64_t(mouseX) * pictureW / hudW), py = mouseY < 0 ? mouseY : int(int64_t(mouseY) * pictureH / hudH);
-        if (mouseX >= 0 && !dragging &&
+        // (an ultrawide view has the map's whole width in it: its left and right edges have nowhere to scroll to, and
+        // would only drift it up or down by how far the mouse is from the middle)
+        const bool endEdge = py <= EdgeZoneNow() || py >= pictureH - EdgeZoneNow();
+        if (mouseX >= 0 && !dragging && (endEdge || MapW() - viewW > 16) &&
             !(px > EdgeZoneNow() && px < pictureW - EdgeZoneNow() && py > EdgeZoneNow() && py < pictureH - EdgeZoneNow()))
         {
             const int div = std::max(1, (viewW / 2) / scrollStep);

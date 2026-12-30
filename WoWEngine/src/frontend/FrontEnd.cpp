@@ -121,6 +121,28 @@ namespace wow
             { 1360, 768 }, { 1366, 768 }, { 1600, 900 }, { 1600, 1024 }, { 1680, 1050 }, { 1920, 1080 },
         };
 
+        // Ultrawide: any size wider than 16:9, from 1080 rows up. Only the maps are drawn at it; the menus and the
+        // other full screens have no pictures wider than 1920 x 1080, so they keep that size (FrontEnd::ViewSize).
+        bool WideSize(int w, int h)
+        {
+            return h >= 1080 && h <= 2160 && w > 1920 && w <= 7680 && !(w & 1) && w * 9 > h * 16 + 16 * 9;
+        }
+        bool KnownSize(int w, int h)
+        {
+            for (const Mode& mode : Modes) if (mode.w == w && mode.h == h) return true;
+            return WideSize(w, h);
+        }
+        // the ultrawide sizes for a desktop: its shape at 1080 rows (drawn larger, as 1920 x 1080 is), and its own
+        std::vector<Mode> WideModes(int desktopW, int desktopH)
+        {
+            std::vector<Mode> out;
+            if (desktopH <= 0) return out;
+            const Mode shaped{ int(int64_t(desktopW) * 1080 / desktopH) & ~1, 1080 }, own{ desktopW & ~1, desktopH };
+            if (desktopH >= 1080 && WideSize(shaped.w, shaped.h)) out.push_back(shaped);
+            if (WideSize(own.w, own.h) && own.h != 1080) out.push_back(own);
+            return out;
+        }
+
         // The critical event options, in menu order: TEXT.ojd string, [Event] setting, default (0x41E160...)
         struct EventOption { int text; const char* name; bool on; };
         constexpr EventOption Events[] = {
@@ -194,7 +216,7 @@ namespace wow
         // inner borders' left and the outer borders' right are multiplied by its width / 640, and the same for
         // the tops and bottoms by its height / 480. Only those sides: the others stay as set (docs/ODDITIES.md).
         int vw = 640, vh = 480;
-        for (const Mode& mode : Modes) if (mode.w == sizedW && mode.h == sizedH) { vw = mode.w; vh = mode.h; }
+        if (KnownSize(sizedW, sizedH)) { vw = sizedW; vh = sizedH; }
         // (round 405, TASKLIST Q1, ODDITIES.md "sound borders") [Modern] "Sound borders scaled": all four sides scaled,
         // so a sound off to the right of a wide screen is heard as one to the left is; off, the original's two
         const bool allSides = ini.GetBool("Modern", "Sound borders scaled", false);
@@ -815,11 +837,14 @@ namespace wow
         for (const Mode& mode : Modes)
             if (!desktop || (mode.w <= desktop->w && mode.h <= desktop->h)) modes.push_back(mode);
         if (modes.empty()) modes.push_back({ 640, 480 });
+        if (desktop) for (const Mode& mode : WideModes(desktop->w, desktop->h)) modes.push_back(mode);
         std::string size = ini.GetString("Screen", "Size", "640,480");
         int w = std::atoi(size.c_str()), h = 0;
         if (auto comma = size.find(','); comma != std::string::npos) h = std::atoi(size.c_str() + comma + 1);
         int current = 0;
         for (size_t i = 0; i < modes.size(); i++) if (modes[i].w == w && modes[i].h == h) current = int(i);
+        // (a wide size typed into the ini by hand stays offered)
+        if (WideSize(w, h) && (modes[size_t(current)].w != w || modes[size_t(current)].h != h)) { modes.push_back({ w, h }); current = int(modes.size()) - 1; }
         std::string resolution = res.String(0x449);
         m->AddSlider(current, int(modes.size()) - 1,
             [resolution, modes](int v) { return Format(resolution, "%s: %d * %d", modes[size_t(v)].w, modes[size_t(v)].h); },
@@ -3681,7 +3706,7 @@ namespace wow
             const std::string size = ini.GetString("Screen", "Size", "640,480");
             int w = std::atoi(size.c_str()), h = 0;
             if (auto comma = size.find(','); comma != std::string::npos) h = std::atoi(size.c_str() + comma + 1);
-            if (w != sizedW || h != sizedH) { sizedW = w; sizedH = h; res.SetViewSize(w, h); ApplyVolumes(); }
+            if (w != sizedW || h != sizedH) { sizedW = w; sizedH = h; if (WideSize(w, h)) res.SetViewSize(1920, 1080); else res.SetViewSize(w, h); ApplyVolumes(); }
             Screen::scrollBorder = std::max(0, ini.GetInt("Screen", "Scroll Border", 4));    // (update 304)
             Screen::scrollSpeed = std::max(1, ini.GetInt("Screen", "Scroll Speed", 40));     // (round 628: the battle map's too)
         }
@@ -3696,7 +3721,7 @@ namespace wow
             if (sc && sc->Id() == BattleMap::Id)
             {
                 int w = 640, h = 480;
-                for (const Mode& mode : Modes) if (mode.w == sizedW && mode.h == sizedH) { w = mode.w; h = mode.h; }
+                if (KnownSize(sizedW, sizedH)) { w = sizedW; h = sizedH; }
                 // (MODERN: the zoom and the HUD scale)
                 BattleMap* battle = static_cast<BattleMap*>(sc);
                 if (battle->PlayingBack() && !replayFile.empty())
@@ -3717,7 +3742,7 @@ namespace wow
         if (WarMap* map = ActiveWarMap())
         {
             int w = 640, h = 480;
-            for (const Mode& mode : Modes) if (mode.w == sizedW && mode.h == sizedH) { w = mode.w; h = mode.h; }
+            if (KnownSize(sizedW, sizedH)) { w = sizedW; h = sizedH; }
             // (round 631) zoomed, the map's view at its own size, scaled to the picture
             int lw = w, lh = h;
             WarView(*map, warZoom, w, h, lw, lh);
@@ -4737,7 +4762,7 @@ namespace wow
             for (int t : { 0x256, 0x257, 0x259, 0x25C, 0x25D, 0x266, 0x27B, 0x27C, 0x27F })
                 SDL_Log("Research multiplier %X: Human %.3f, Martian %.3f", t, double(s.researchMultiplier(true, t)), double(s.researchMultiplier(false, t)));
         if (s.zMapRes < 1) s.zMapRes = 400;
-        for (const Mode& mode : Modes) if (mode.w == sizedW && mode.h == sizedH) { s.viewW = mode.w; s.viewH = mode.h; }
+        if (KnownSize(sizedW, sizedH)) { s.viewW = sizedW; s.viewH = sizedH; }
         try
         {
             auto battle = std::make_unique<BattleMap>(res, s);
@@ -5422,8 +5447,19 @@ namespace wow
         const std::string size = ini.GetString("Screen", "Size", "640,480");
         int w = std::atoi(size.c_str()), h = 0;
         if (auto comma = size.find(','); comma != std::string::npos) h = std::atoi(size.c_str() + comma + 1);
-        for (const Mode& mode : Modes)
-            if (mode.w == w && mode.h == h) { width = w; height = h; break; }
+        if (!KnownSize(w, h)) return;
+        width = w;
+        height = h;
+        if (WideSize(w, h) && !OverMap()) { width = 1920; height = 1080; }
+    }
+
+    // a map is what's on the picture: a map itself, or a menu or box drawn over one (as Draw has it)
+    bool FrontEnd::OverMap() const
+    {
+        if (!screen) return false;
+        if (screen->Id() == WarMap::Id || screen->Id() == BattleMap::Id) return true;
+        if (screen->Id() == Briefing::Id || screen->Id() == Debriefing::Id || screen->Id() == ResearchScreen::Id || screen->Id() == CdPlayer::Id) return false;
+        return (battleMap || warMap) && !screen->Background();
     }
 
     // MODERN: the battle's view. The picture is the view size; the land is drawn at the zoom (each step 1.25 times:
@@ -5479,10 +5515,14 @@ namespace wow
     {
         landW = w;
         landH = h;
+        // an ultrawide view is wider than the map's picture (1921): it starts drawn as much larger as fills it
+        const double fill = WideSize(w, h) ? std::min({ 1.0, double(map.MapPictureW() - 1) / w, double(map.MapPictureH() - 1) / h }) : 1.0;
+        landW = int(w * fill) & ~1;
+        landH = int(h * fill) & ~1;
         if (!zoom) return;
-        const double f = std::pow(1.25, -zoom);
+        const double f = std::pow(1.25, -zoom) * fill;
         const int lw = int(w * f + 0.5) & ~1, lh = int(h * f + 0.5) & ~1;
-        if (lw >= w / 2 && lh >= h / 2 && lw <= w * 2 && lh <= h * 2 && lw <= map.MapPictureW() && lh <= map.MapPictureH()) { landW = lw; landH = lh; }
+        if (lw >= landW / 2 && lh >= landH / 2 && lw <= w * 2 && lh <= h * 2 && lw <= map.MapPictureW() && lh <= map.MapPictureH()) { landW = lw; landH = lh; }
     }
 
     void FrontEnd::ZoomWar(int steps)
@@ -5495,7 +5535,9 @@ namespace wow
         const int next = warZoom + (steps > 0 ? 1 : -1);
         int lw = 0, lh = 0;
         WarView(*map, next, w, h, lw, lh);
-        if (next == 0 || lw != w) warZoom = next;
+        int baseW = 0, baseH = 0;
+        WarView(*map, 0, w, h, baseW, baseH);
+        if (next == 0 || lw != baseW) warZoom = next;
     }
 
     // MODERN (docs/MODERN.md "Key bindings"): the keys of the two maps can be changed in WoWRevived.ini's [Keys], an
@@ -5609,6 +5651,7 @@ namespace wow
         width = 640;
         height = 480;
         if (desktopW <= 0 || desktopH <= 0) return;
+        if (const auto wide = WideModes(desktopW, desktopH); !wide.empty()) { width = wide[0].w; height = wide[0].h; return; }
         auto shapeOff = [&](const Mode& m) { return std::abs(m.w * desktopH - m.h * desktopW); };
         const Mode* best = nullptr;
         if (desktopW > 1920 || desktopH > 1080)
