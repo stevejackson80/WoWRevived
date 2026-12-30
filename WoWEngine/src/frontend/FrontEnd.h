@@ -117,6 +117,8 @@ namespace wow
         const Pointer& PointerNow() const { return pointer; }
         void SetSystemPointer(bool on) { systemPointer = on; }
         bool SystemPointerWanted() const { return GameCursor() && ini.GetBool("WoW Engine", "Hardware Cursor", true) && (DrawSettings().colourVision.empty() || DrawSettings().colourVision == "Normal"); }
+        // a movie is up: its pictures come by the clock, not by the game's updates
+        bool ShowingMovie() const;
         // [WoW Engine] "Windowed" and "Stretch", which the Modern Options menu can change while playing
         bool WindowedSetting() const { return ini.GetBool("WoW Engine", "Windowed", false); }
         bool StretchSetting() const { return ini.GetBool("WoW Engine", "Stretch", false); }

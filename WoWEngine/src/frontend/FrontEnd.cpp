@@ -5762,6 +5762,8 @@ namespace wow
         if (macroAt >= macroSteps.size() && macroWait == 0) macroSteps.clear();
     }
 
+    bool FrontEnd::ShowingMovie() const { return screen && screen->Id() == MovieScreen::Id; }
+
     // (round 629, a player's notes: "camera keys with inertia, or locking the mouse"; the owner: "3 are worthwhile
     // additional options") [Modern] "Lock mouse": 0 never, 1 while a map (the war map, a battle map) is up, 2 always
     bool FrontEnd::MouseLockWanted() const

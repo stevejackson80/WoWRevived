@@ -116,8 +116,13 @@ namespace wow
 
     void Video::Present()
     {
-        Present_Filter();
         SDL_UpdateTexture(texture, nullptr, pixels.data(), width * int(sizeof(uint32_t)));
+        PresentAgain();
+    }
+
+    void Video::PresentAgain()
+    {
+        Present_Filter();
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
         SDL_RenderTexture(renderer, texture, nullptr, nullptr);
