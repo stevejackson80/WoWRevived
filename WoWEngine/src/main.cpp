@@ -1061,7 +1061,7 @@ int main(int argc, char** argv)
         // movies until their views take the size too); it changes with the screen and with the setting, at once
         bool windowSetting = frontEnd.WindowedSetting(), cursorSetting = frontEnd.GameCursor();
         std::string sizeSetting = ini.GetString("Screen", "Size", "");
-        bool mouseLocked = false;
+        bool resized = false;           // the picture's size changed: where the mouse is on it has to be asked again
         auto fitPicture = [&]() {
             // a new resolution from Game Options: the window takes its size at once, as it would at the next start (the
             // player's kept window size dropped; update 254, the owner's report: the window stayed as it was, the
@@ -1089,12 +1089,6 @@ int main(int argc, char** argv)
                 if (windowSetting && !windowSized) { sizeWindow(); windowSized = true; }
             }
             video.SetStretch(frontEnd.StretchSetting());
-            // (round 629) [Modern] "Lock mouse": the pointer kept in the window
-            if (const bool lock = frontEnd.MouseLockWanted() && options.screenshot.empty(); lock != mouseLocked)
-            {
-                mouseLocked = lock;
-                SDL_SetWindowMouseGrab(video.Window(), lock);
-            }
             if (frontEnd.GameCursor() != cursorSetting)
             {
                 cursorSetting = frontEnd.GameCursor();
@@ -1102,8 +1096,14 @@ int main(int argc, char** argv)
             }
             int w = GameWidth, h = GameHeight;
             frontEnd.ViewSize(w, h);
-            if (w == video.Width() && h == video.Height()) return;
-            if (video.Resize(w, h)) canvas.Rebind(video.Pixels(), video.Width(), video.Height());
+            if ((w != video.Width() || h != video.Height()) && video.Resize(w, h))
+            {
+                canvas.Rebind(video.Pixels(), video.Width(), video.Height());
+                resized = true;
+            }
+            // (round 629) [Modern] "Lock mouse": the pointer kept on the picture, so the edge it scrolls by is the edge
+            // it stops at (a grabbed window alone lets it into the bars beside a picture of another shape)
+            if (options.screenshot.empty()) video.KeepMouse(frontEnd.MouseLockWanted());
         };
 
         // typed text for the campaign name field (Edit Campaign)
@@ -1496,7 +1496,9 @@ int main(int argc, char** argv)
                         }
                     break;
                 case SDL_EVENT_MOUSE_MOTION:
-                    if (video.ToGame(event.motion.x, event.motion.y, x, y)) input(0x200, 0, x, y);
+                    // (filling the screen, the bars beside the picture count as its edge, so the maps go on scrolling)
+                    if (video.ToGame(event.motion.x, event.motion.y, x, y) ||
+                        ((SDL_GetWindowFlags(video.Window()) & SDL_WINDOW_FULLSCREEN) && video.ToGameNearest(event.motion.x, event.motion.y, x, y))) input(0x200, 0, x, y);
                     else if (!playback.Playing()) frontEnd.OnMouseLeave();
                     break;
                 case SDL_EVENT_WINDOW_MOUSE_LEAVE: if (!playback.Playing()) frontEnd.OnMouseLeave();
@@ -1575,6 +1577,16 @@ int main(int argc, char** argv)
             }
 
             fitPicture();
+            if (resized)
+            {
+                resized = false;
+                float wx = 0, wy = 0;
+                SDL_GetMouseState(&wx, &wy);
+                int mx = 0, my = 0;
+                // (the front end learns the new size as it draws, before it's told where the mouse is on it)
+                frontEnd.Draw(canvas);
+                if (!playback.Playing() && SDL_GetMouseFocus() == video.Window() && video.ToGame(wx, wy, mx, my)) frontEnd.OnMouseMove(mx, my);
+            }
             frontEnd.Draw(canvas);
             video.Present();
         }
