@@ -1,5 +1,8 @@
 #include "platform/Video.h"
 
+#include <algorithm>
+#include <cmath>
+
 namespace wow
 {
     Video::~Video()
@@ -70,6 +73,37 @@ namespace wow
         x = int(gx);
         y = int(gy);
         return x >= 0 && y >= 0 && x < width && y < height;
+    }
+
+    bool Video::ToGameNearest(float windowX, float windowY, int& x, int& y) const
+    {
+        float gx = 0, gy = 0;
+        if (width <= 0 || height <= 0 || !SDL_RenderCoordinatesFromWindow(renderer, windowX, windowY, &gx, &gy)) return false;
+        x = std::clamp(int(std::floor(gx)), 0, width - 1);
+        y = std::clamp(int(std::floor(gy)), 0, height - 1);
+        return true;
+    }
+
+    // Asked for each time round: the rectangle follows the picture's size and the window's
+    void Video::KeepMouse(bool on)
+    {
+        SDL_Rect r{};
+        if (on)
+        {
+            float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+            if (!SDL_RenderCoordinatesToWindow(renderer, 0, 0, &x0, &y0) ||
+                !SDL_RenderCoordinatesToWindow(renderer, float(width), float(height), &x1, &y1)) return;
+            r.x = int(std::ceil(x0));
+            r.y = int(std::ceil(y0));
+            r.w = int(std::floor(x1)) - r.x;
+            r.h = int(std::floor(y1)) - r.y;
+            if (r.w <= 0 || r.h <= 0) return;
+        }
+        if (on == mouseKept && r.x == mouseRect.x && r.y == mouseRect.y && r.w == mouseRect.w && r.h == mouseRect.h) return;
+        mouseKept = on;
+        mouseRect = r;
+        SDL_SetWindowMouseRect(window, on ? &r : nullptr);
+        SDL_SetWindowMouseGrab(window, on);
     }
 
     void Video::Present()

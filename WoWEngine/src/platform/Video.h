@@ -36,6 +36,11 @@ namespace wow
         // Window coordinates (from mouse events) to frame buffer coordinates.
         bool ToGame(float windowX, float windowY, int& x, int& y) const;
 
+        // The same, a point off the picture (in the bars at its sides) taken to its nearest edge
+        bool ToGameNearest(float windowX, float windowY, int& x, int& y) const;
+        // The mouse kept on the picture itself, not only in the window (the bars beside it are the window's too)
+        void KeepMouse(bool on);
+
         SDL_Window* Window() const { return window; }
 
     private:
@@ -44,6 +49,8 @@ namespace wow
         SDL_Texture* texture = nullptr;
         int width = 0, height = 0;
         bool stretch = false;
+        bool mouseKept = false;
+        SDL_Rect mouseRect{};
         void Present_Filter();
         std::vector<uint32_t> pixels;
     };
