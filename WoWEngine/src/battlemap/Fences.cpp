@@ -45,7 +45,7 @@ namespace wow
     // (0, 0) stays where the deployment puts it in the game, which nothing sees); the posts' heading isn't set.
     void BattleMap::LayFence(size_t index)
     {
-        const BattleGroup* g = units[index].group >= 0 && size_t(units[index].group) < setup.groups.size() ? &setup.groups[size_t(units[index].group)] : nullptr;
+        const BattleGroup* g = units[index].ref >= 0 && size_t(units[index].ref) < setup.groups.size() ? &setup.groups[size_t(units[index].ref)] : nullptr;
         auto t = setup.units->find(units[index].type);
         if (!g || !g->hasLine || t == setup.units->end() || t->second.parts.empty()) return;
         const auto& part = t->second.parts.front();
